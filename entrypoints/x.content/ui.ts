@@ -1,4 +1,5 @@
 import { CHOICES, DEFAULTS, type Settings } from '../../lib/settings';
+import type { Account } from '../../lib/accounts';
 
 // The build's version, for the palette's last line.
 const VERSION = (() => {
@@ -26,6 +27,9 @@ type Deps = {
   reveal: () => void;
   counts: () => Counts;
   capture: (mode: 'copy' | 'send' | 'report') => Promise<string>;
+  /** The accounts signed in in this browser, as X keeps them. */
+  accounts: () => Promise<Account[]>;
+  switchTo: (id: string) => Promise<void>;
   check: () => Promise<string>;
   captureNext: (mode: 'copy' | 'send' | 'report') => Promise<string>;
   report: (kind: 'page' | 'popup') => Promise<string>;
@@ -42,7 +46,7 @@ export type Ui = {
 };
 
 type Cmd = {
-  group: 'go' | 'do' | 'people' | 'tune' | 'debug';
+  group: 'go' | 'do' | 'people' | 'accounts' | 'tune' | 'debug';
   /** People only: the face and @handle shown with the name. */
   person?: Person;
   label: string;
@@ -54,6 +58,8 @@ type Cmd = {
   /** Tune only: the sub-heading it sits under, and on-screen names for options. */
   section?: string;
   show?: Record<string, string>;
+  /** A line that is only shown, not chosen (a loading account, the one in force). */
+  still?: boolean;
 };
 
 // Tune, in the order you would go through it: how the page looks, then posts,
@@ -177,9 +183,15 @@ export function mountUi(d: Deps): Ui {
 
   let path = location.pathname;
 
+  // A handle as X allows them, or nothing: it goes into the rail's links and a pattern.
+  const meHandle = () => {
+    const h = d.counts().me;
+    return /^[A-Za-z0-9_]{1,15}$/.test(h) ? h : '';
+  };
+
   function nav(): { label: string; path: string; count?: string; also?: RegExp }[] {
     const c = d.counts();
-    const me = /^[A-Za-z0-9_]{1,15}$/.test(c.me) ? c.me : '';   // a handle as X allows them, or nothing
+    const me = meHandle();
     return [
       { label: 'home', path: '/home' },
       { label: 'explore', path: '/explore' },
@@ -235,6 +247,12 @@ export function mountUi(d: Deps): Ui {
   let sel = 0;
   let shown: Cmd[] = [];
   let tuneOnly = false;
+  // Opened from "switch account": the accounts alone, until you type.
+  let accountsOnly = false;
+  let accountList: Account[] | null = null;
+  let accountAt = 0;
+  let accountErr = '';
+  let accountBusy = false;
   // People matching what is typed, from X's own lookup. They arrive a beat
   // after the local matches; the last answer stays up until the next lands,
   // so the list never empties and refills between keystrokes.
@@ -245,7 +263,7 @@ export function mountUi(d: Deps): Ui {
   function askPeople() {
     clearTimeout(peopleTimer);
     const q = who(input.value);
-    if (tuneOnly || !q) {
+    if (tuneOnly || accountsOnly || !q) {
       people = [];
       return;
     }
@@ -260,7 +278,9 @@ export function mountUi(d: Deps): Ui {
   }
 
   function commands(q: string): Cmd[] {
+    if (accountsOnly) return accountCommands(q);
     const s = d.settings();
+    const me = meHandle();
     const go: Cmd[] = nav().map((n) => ({
       group: 'go',
       label: n.label,
@@ -269,6 +289,11 @@ export function mountUi(d: Deps): Ui {
     }));
     const act: Cmd[] = [
       { group: 'do', label: 'write a post', hint: 'n', run: d.write },
+      // The accounts are a menu, not a place: choosing this keeps the palette
+      // open on the accounts alone. Only while signed in.
+      ...(me
+        ? [{ group: 'do' as const, label: 'switch account', hint: `@${me}`, note: 'the accounts signed in in this browser', run: () => open('', 'accounts') }]
+        : []),
     ];
     // Tools for fixing x–minimal itself: last, under everything you'd use.
     const debug: Cmd[] = [
@@ -323,6 +348,63 @@ export function mountUi(d: Deps): Ui {
     scrim.classList.add('peek');
     armed = false;
     drawList();
+  }
+
+  // ── Accounts ──────────────────────────────────────────────────────────────
+  // X keeps the accounts signed in in this browser; this lists them the way
+  // X's own menu does and switches with X's own call. The list is asked for
+  // when the mode opens, then kept for half a minute: adding an account leaves
+  // the page, so it cannot go stale under you.
+  function loadAccounts() {
+    if (accountBusy || (accountList && Date.now() - accountAt < 30000)) return;
+    accountBusy = true;
+    accountErr = '';
+    drawList();
+    void d.accounts().then(
+      (list) => { accountList = list; accountAt = Date.now(); },
+      (e) => { accountErr = e instanceof Error ? e.message : String(e); },
+    ).finally(() => {
+      accountBusy = false;
+      if (!scrim.hidden && accountsOnly) drawList();
+    });
+  }
+
+  function useAccount(a: Account) {
+    close();
+    toast(`switching to @${a.handle}…`);
+    void d.switchTo(a.id).then(
+      // The session changed on X's side: a full load, as X's own switch does.
+      () => location.assign('/home'),
+      (e) => toast(`could not switch accounts: ${e instanceof Error ? e.message : String(e)}`),
+    );
+  }
+
+  function accountCommands(q: string): Cmd[] {
+    const query = q.trim().toLowerCase();
+    const out: Cmd[] = [];
+    if (accountList) {
+      const rows = [...accountList]
+        .filter((a) => !query || a.name.toLowerCase().includes(query) || a.handle.toLowerCase().includes(query))
+        .sort((a, b) => Number(b.current) - Number(a.current));
+      out.push(...rows.map((a): Cmd => ({
+        group: 'accounts',
+        label: a.name,
+        hint: a.current ? 'current' : '',
+        still: a.current,
+        person: { handle: a.handle, name: a.name, avatar: a.avatar, verified: a.verified, note: '' },
+        run: a.current ? undefined : () => useAccount(a),
+      })));
+      if (query && !rows.length) out.push({ group: 'accounts', label: 'no matching account', still: true });
+    } else if (accountBusy) {
+      out.push({ group: 'accounts', label: 'finding accounts…', still: true });
+    } else if (accountErr) {
+      out.push({ group: 'accounts', label: 'could not read accounts', note: accountErr, still: true });
+    }
+    const more = ([
+      { group: 'accounts', label: 'add an existing account', note: 'sign in to another account', run: () => d.go('/i/flow/login') },
+      { group: 'accounts', label: 'manage accounts', note: 'x’s own account settings', run: () => d.go('/account/switch') },
+    ] as Cmd[]).filter((c) => !query || c.label.includes(query) || !!c.note?.includes(query));
+    return [...out, ...more];
   }
 
   // Tune's fixed lines: the section jumps above the list, the keys and
@@ -409,7 +491,7 @@ export function mountUi(d: Deps): Ui {
           : `<span class="hint">${esc(String(c.hint ?? ''))}</span>`;   // a person's hint is X's text (it can quote display names)
         const face = c.person ? (c.person.avatar ? `<img class="av" src="${esc(c.person.avatar)}" alt="" width="24" height="24">` : '<span class="av"></span>') : '';
         const lab = c.person ? `<span class="who"><b>${esc(c.label)}</b>${c.person.verified && d.settings().badges !== 'hide' ? `<svg class="vf${d.settings().badges === 'blue' ? ' blue' : ''}" viewBox="0 0 24 24" role="img" aria-label="verified"><path d="${VERIFIED}"/></svg>` : ''}<span>@${esc(c.person.handle)}</span></span>` : `<span class="lab"><span class="nm"><span>${lit(c.label)}</span>${chg ? '<i class="dot" aria-label="changed"></i>' : ''}</span>${c.note ? `<small>${esc(c.note)}</small>` : ''}</span>`;
-        return `${head}<div class="it ${c.person ? 'pp ' : ''}${i === sel ? 'sel' : ''}" data-i="${i}" role="option">${face}${lab}${right}</div>`;
+        return `${head}<div class="it ${c.person ? 'pp ' : ''}${c.still ? 'still ' : ''}${i === sel ? 'sel' : ''}" data-i="${i}" role="option">${face}${lab}${right}</div>`;
       })
       .join('');
     // The foot, under everything. Tune carries the colophon (which build, who made it); the palette, opened
@@ -421,11 +503,15 @@ export function mountUi(d: Deps): Ui {
     list.querySelector('.sel')?.scrollIntoView({ block: 'nearest' });
   }
 
-  function open(q: string, focus?: 'tune') {
+  function open(q: string, focus?: 'tune' | 'accounts') {
     scrim.hidden = false;
     input.value = q;
-    input.placeholder = focus === 'tune' ? 'type to find a setting…' : 'go to, search, write, tune…';
+    input.placeholder =
+      focus === 'tune' ? 'type to find a setting…'
+      : focus === 'accounts' ? 'switch account…'
+      : 'go to, search, write, tune…';
     tuneOnly = focus === 'tune';
+    accountsOnly = focus === 'accounts';
     pal.classList.toggle('tune', tuneOnly);
     scrim.classList.remove('peek');
     armed = false;
@@ -434,6 +520,7 @@ export function mountUi(d: Deps): Ui {
     people = [];
     askPeople();
     drawList();
+    if (accountsOnly) loadAccounts();
     requestAnimationFrame(() => input.focus());
   }
   function close() {
@@ -454,9 +541,9 @@ export function mountUi(d: Deps): Ui {
     else if (c?.options && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) step(c, e.key === 'ArrowRight' ? 1 : -1);
     else if (e.key === 'Enter' && c) {
       if (c.options) step(c, 1);
-      else {
+      else if (c.run) {
         close();
-        c.run?.();
+        c.run();
       }
     } else return;
     e.preventDefault();
@@ -492,9 +579,9 @@ export function mountUi(d: Deps): Ui {
     const opt = t.closest<HTMLElement>('[data-opt]')?.dataset.opt;
     if (c.options && t.closest('[data-reset]')) set(c, defVal(c));
     else if (c.options) opt ? set(c, opt) : step(c, 1);
-    else {
+    else if (c.run) {
       close();
-      c.run?.();
+      c.run();
     }
   });
   scrim.addEventListener('mousedown', (e) => {
@@ -647,6 +734,9 @@ input::placeholder { color: var(--rx-ink-3); }
 .it:active { background: color-mix(in srgb, var(--rx-ink) 10%, transparent); }
 .it:has(.seg) { cursor: pointer; }
 .it:has(.seg):active { background: var(--rx-hover); }
+/* A line that is only read (the account in force, a list still arriving): no pointer, no ↵. */
+.it.still { cursor: default; }
+.it.still .hint::after { content: none; }
 .lab { display: flex; flex-direction: column; gap: 3px; min-width: 0; padding: 9px 0; }
 .lab small { font: 400 11.5px/1.35 var(--rx-sys); color: var(--rx-ink-3); }
 .it .seg { flex: none; }

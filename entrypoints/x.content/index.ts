@@ -8,6 +8,7 @@ import { mountUi, type Person, type Ui } from './ui';
 import { capture, issueUrl } from './capture';
 import { measure, timed } from './perf';
 import { checkStyles } from './check';
+import { BEARER, listAccounts, switchAccount } from '../../lib/accounts';
 
 // x–minimal runs at document_start so the first frame is already restyled: the
 // stylesheet and html[data-rx-*] go in before X paints, from a localStorage
@@ -427,6 +428,8 @@ export default defineContentScript({
         people: findPeople,
         reveal,
         counts: () => counts,
+        accounts: () => listAccounts(counts.me),
+        switchTo: switchAccount,
         capture: (mode) => capture({ app, route, settings: s }, mode),
         captureNext,
         // A bug report in one step: the redacted outline goes to the clipboard and GitHub's issue form opens in
@@ -2813,9 +2816,8 @@ export default defineContentScript({
     // words, with "translated from … · show original" beneath. Read-only.
     // If the request fails for any reason, it falls back to opening the post,
     // where X's own button is pressed for you.
-    // BEARER is not a secret: it is the public token x.com's own web app sends with every API request (it
-    // ships in X's page script), sent here with your session exactly as X's page sends it.
-    const BEARER = 'AAAAAAAAAAAAAAAAAAAAANRILgAAAAAAnNwIzUejRCOuH5E6I8xnZz4puTs%3D1Zv7ttfk8LF81IUq16cHjhLTvJu4FA33AGWWjCpTnA';
+    // BEARER is the public token X's own web app sends with every API request;
+    // see lib/accounts.ts.
     const trCache = new Map<string, { text: string; from: string }>();
     async function fetchTranslation(id: string): Promise<{ text: string; from: string } | null> {
       const hit = trCache.get(id);

@@ -17,10 +17,11 @@ Removing the extension deletes its own storage. The copies on x.com stay until y
 
 ## Requests it makes
 
-X–Minimal runs only on x.com, pro.x.com and twitter.com. It makes two kinds of request of its own, both to X, and only when you ask:
+X–Minimal runs only on x.com, pro.x.com and twitter.com. It makes three kinds of request of its own, all to X, and only when you ask:
 
 - When you press "translate" on a post, it asks X's own translation service for that post, the same request X's "Translate post" button makes. (Auto-translate presses X's own "show translation" button, so X makes that request itself.)
 - As you type in the palette (anywhere but tune), it asks X's own people search for accounts that match what you've typed, a moment after you stop, the same request X's search box makes as you type. Their avatars load from X's image server.
+- When you choose `switch account` in the palette and pick one, it asks X for the accounts signed in in this browser and then for the switch to the one you chose, the same requests X's own account menu makes. The list is kept for half a minute and not stored.
 
 These requests go from your browser to X, signed in as you, exactly as X's own page would make them. X–Minimal reads X's `ct0` cookie only to attach it to these requests, as X's page does. Nothing passes through any other server.
 
