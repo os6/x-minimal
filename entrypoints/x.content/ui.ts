@@ -99,49 +99,86 @@ const TUNE: Tune[] = [
   { section: 'general', key: 'enabled', label: 'x–minimal', options: ONOFF, note: 'off is stock x (also ⌥⇧r or the toolbar icon)' },
 ];
 
-// x–minimal's own mark (brand/mark-small.svg without its tile), for the foot of the palette.
-const MARK = '<svg viewBox="9 15 46 34" aria-hidden="true"><polygon points="17,15 24,15 47,49 40,49"/><polygon points="40,15 47,15 24,49 17,49"/><rect x="9" y="29.1" width="46" height="5.8"/></svg>';
+
 
 // X's own mark, as X draws it.
 const X_LOGO =
   'M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z';
 
+function h<K extends keyof HTMLElementTagNameMap>(
+  tag: K,
+  props?: { className?: string; text?: string; attrs?: Record<string, string>; data?: Record<string, string> },
+  ...children: (Node | string | false | null | undefined)[]
+): HTMLElementTagNameMap[K] {
+  const node = document.createElement(tag);
+  if (props?.className) node.className = props.className;
+  if (props?.text !== undefined) node.textContent = props.text;
+  if (props?.attrs) for (const [k, v] of Object.entries(props.attrs)) node.setAttribute(k, v);
+  if (props?.data) for (const [k, v] of Object.entries(props.data)) node.dataset[k] = v;
+  for (const c of children) if (c) node.append(c);
+  return node;
+}
+
+function svgIcon(viewBox: string, paths: { tag: 'path' | 'polygon' | 'rect'; attrs: Record<string, string> }[], attrs?: Record<string, string>): SVGSVGElement {
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('viewBox', viewBox);
+  if (attrs) for (const [k, v] of Object.entries(attrs)) svg.setAttribute(k, v);
+  for (const p of paths) {
+    const child = document.createElementNS(NS, p.tag);
+    for (const [k, v] of Object.entries(p.attrs)) child.setAttribute(k, v);
+    svg.append(child);
+  }
+  return svg;
+}
+
 export function mountUi(d: Deps): Ui {
   const host = document.createElement('x-minimal-ui');
   host.style.cssText = 'all:initial;position:fixed;inset:0 auto auto 0;z-index:2147483000;';
   const root = host.attachShadow({ mode: __E2E__ ? 'open' : 'closed' });
-  root.innerHTML = `<style>${STYLE}</style>
-    <nav class="rail" aria-label="x–minimal">
-      <a class="mark" href="/home" data-go="/home" aria-label="X, home"><svg class="x" viewBox="0 0 24 24" aria-hidden="true"><path d="${X_LOGO}"/></svg><span class="crumb">/ home</span></a>
-      <div class="items"></div>
-      <div class="gap"></div>
-      <a href="#" data-act="write">write <kbd>n</kbd></a>
-      <a href="#" data-act="search">search <kbd>/</kbd></a>
-      <a href="#" data-act="tune">tune <kbd>${navigator.platform.includes('Mac') ? '⌘' : 'ctrl '}k</kbd></a>
-      <div class="aside" hidden></div>
-    </nav>
-    <div class="toast" hidden></div>
-    <div class="scrim" hidden>
-      <div class="pal" role="dialog" aria-label="x–minimal palette">
-        <label class="bar"><kbd>${navigator.platform.includes('Mac') ? '⌘' : 'ctrl '}k</kbd><input spellcheck="false" autocomplete="off" placeholder="go to, search, write, tune…"><span class="esc">esc</span></label>
-        <div class="secs" hidden></div>
-        <div class="list" role="listbox"></div>
-        <div class="keys" hidden></div>
-      </div>
-    </div>`;
+  const styleEl = h('style', { text: STYLE });
+  const kbdText = `${navigator.platform.includes('Mac') ? '⌘' : 'ctrl '}k`;
+  const crumb = h('span', { className: 'crumb', text: '/ home' });
+  const items = h('div', { className: 'items' });
+  const asideEl = h('div', { className: 'aside' });
+  asideEl.hidden = true;
+  const rail = h(
+    'nav',
+    { className: 'rail', attrs: { 'aria-label': 'x–minimal' } },
+    h(
+      'a',
+      { className: 'mark', attrs: { href: '/home', 'aria-label': 'X, home' }, data: { go: '/home' } },
+      svgIcon('0 0 24 24', [{ tag: 'path', attrs: { d: X_LOGO } }], { class: 'x', 'aria-hidden': 'true' }),
+      crumb,
+    ),
+    items,
+    h('div', { className: 'gap' }),
+    h('a', { attrs: { href: '#' }, data: { act: 'write' } }, 'write ', h('kbd', { text: 'n' })),
+    h('a', { attrs: { href: '#' }, data: { act: 'search' } }, 'search ', h('kbd', { text: '/' })),
+    h('a', { attrs: { href: '#' }, data: { act: 'tune' } }, 'tune ', h('kbd', { text: kbdText })),
+    asideEl,
+  );
+  const toastEl = h('div', { className: 'toast' });
+  toastEl.hidden = true;
+  const input = h('input', { attrs: { spellcheck: 'false', autocomplete: 'off', placeholder: 'go to, search, write, tune…' } });
+  const secs = h('div', { className: 'secs' });
+  secs.hidden = true;
+  const list = h('div', { className: 'list', attrs: { role: 'listbox' } });
+  const keys = h('div', { className: 'keys' });
+  keys.hidden = true;
+  const pal = h(
+    'div',
+    { className: 'pal', attrs: { role: 'dialog', 'aria-label': 'x–minimal palette' } },
+    h('label', { className: 'bar' }, h('kbd', { text: kbdText }), input, h('span', { className: 'esc', text: 'esc' })),
+    secs,
+    list,
+    keys,
+  );
+  const scrim = h('div', { className: 'scrim' }, pal);
+  scrim.hidden = true;
+  root.append(styleEl, rail, toastEl, scrim);
+  for (const old of document.querySelectorAll('x-minimal-ui')) old.remove();
   document.documentElement.append(host);
-
-  const $ = <T extends Element>(q: string) => root.querySelector(q) as T;
-  const rail = $<HTMLElement>('.rail');
-  const items = $<HTMLElement>('.items');
-  const crumb = $<HTMLElement>('.crumb');
-  const asideEl = $<HTMLElement>('.aside');
-  const scrim = $<HTMLElement>('.scrim');
-  const input = $<HTMLInputElement>('input');
-  const list = $<HTMLElement>('.list');
-  const pal = $<HTMLElement>('.pal');
-  const secs = $<HTMLElement>('.secs');
-  const keys = $<HTMLElement>('.keys');
   // While the palette is open the wheel belongs to it. Over the list it scrolls the list (and stops at
   // its ends: see overscroll-behavior); anywhere else on the overlay, or over a list too short to
   // scroll, it does nothing, where it used to scroll the page underneath.
@@ -153,7 +190,6 @@ export function mountUi(d: Deps): Ui {
     },
     { passive: false },
   );
-  const toastEl = $<HTMLElement>('.toast');
   let toastTimer = 0;
   function toast(msg: string, action?: { label: string; run: () => void }) {
     toastEl.textContent = msg;
@@ -209,12 +245,17 @@ export function mountUi(d: Deps): Ui {
       // A pattern match outranks a plain prefix (/you/likes is history, not profile).
       .map((n) => ({ path: n.path, rank: n.also?.test(path) ? 1e3 : n.path.length }))
       .sort((a, b) => b.rank - a.rank)[0]?.path;
-    items.innerHTML = all
-      .map((n) => {
+    items.replaceChildren(
+      ...all.map((n) => {
         const on = n.path === current;
-        return `<a href="${esc(n.path)}" data-go="${esc(n.path)}" class="${on ? 'on' : ''}">${n.label}${n.count ? `<span class="n">${esc(n.count)}</span>` : ''}</a>`;   // counts are read off X's page
-      })
-      .join('');
+        return h(
+          'a',
+          { className: on ? 'on' : '', attrs: { href: n.path }, data: { go: n.path } },
+          n.label,
+          n.count ? h('span', { className: 'n', text: n.count }) : null, // counts are read off X's page
+        );
+      }),
+    );
   }
 
   rail.addEventListener('click', (e) => {
@@ -337,12 +378,15 @@ export function mountUi(d: Deps): Ui {
     if (bare) {
       const names = [...new Set(TUNE.map((x) => x.section))];
       if (!names.includes(litSec)) litSec = names[0]!;
-      secs.innerHTML = names.map((n) => `<span data-sec="${n}" class="${n === litSec ? 'on' : ''}">${n}</span>`).join('');
+      secs.replaceChildren(...names.map((n) => h('span', { className: n === litSec ? 'on' : '', text: n, data: { sec: n } })));
     }
     if (tuneOnly) {
       const s = d.settings();
       const n = TUNE.filter((x) => s[x.key] !== DEFAULTS[x.key]).length;
-      keys.innerHTML = `<span>↑↓ move · ←→ change · esc close</span>${n ? `<u data-resetall>${armed ? `reset ${n} ${n === 1 ? 'setting' : 'settings'}?` : 'reset all'}</u>` : ''}`;
+      keys.replaceChildren(
+        h('span', { text: '↑↓ move · ←→ change · esc close' }),
+        ...(n ? [h('u', { text: armed ? `reset ${n} ${n === 1 ? 'setting' : 'settings'}?` : 'reset all', data: { resetall: '' } })] : []),
+      );
     }
   }
   const secTop = (g: HTMLElement) => g.offsetTop - list.offsetTop;
@@ -387,10 +431,10 @@ export function mountUi(d: Deps): Ui {
   }
 
   // The typed word, marked where a label has it.
-  function lit(label: string) {
+  function lit(label: string): (Node | string)[] {
     const q = input.value.trim().toLowerCase();
     const at = q ? label.toLowerCase().indexOf(q) : -1;
-    return at < 0 ? esc(label) : `${esc(label.slice(0, at))}<mark>${esc(label.slice(at, at + q.length))}</mark>${esc(label.slice(at + q.length))}`;
+    return at < 0 ? [label] : [label.slice(0, at), h('mark', { text: label.slice(at, at + q.length) }), label.slice(at + q.length)];
   }
 
   function drawList() {
@@ -398,26 +442,86 @@ export function mountUi(d: Deps): Ui {
     drawFixed();
     sel = Math.min(sel, Math.max(0, shown.length - 1));
     let last = '';
-    list.innerHTML = shown
-      .map((c, i) => {
-        const title = c.section ? `tune · ${c.section}` : c.group;
-        const head = title !== last ? `<div class="g"${c.section ? ` data-sec="${c.section}"` : ''}>${title}</div>` : '';
+    const nodes: HTMLElement[] = [];
+    shown.forEach((c, i) => {
+      const title = c.section ? `tune · ${c.section}` : c.group;
+      if (title !== last) {
+        nodes.push(h('div', { className: 'g', text: title, ...(c.section ? { data: { sec: c.section } } : {}) }));
         last = title;
-        const chg = !!c.options && value(c) !== defVal(c);
-        const right = c.options
-          ? `${chg ? '<u class="rs" data-reset>reset</u>' : ''}<span class="seg">${c.options.map((o) => `<span data-opt="${o}" class="${o === value(c) ? 'on' : ''}">${c.show?.[o] ?? o}</span>`).join('')}</span>`
-          : `<span class="hint">${esc(String(c.hint ?? ''))}</span>`;   // a person's hint is X's text (it can quote display names)
-        const face = c.person ? (c.person.avatar ? `<img class="av" src="${esc(c.person.avatar)}" alt="" width="24" height="24">` : '<span class="av"></span>') : '';
-        const lab = c.person ? `<span class="who"><b>${esc(c.label)}</b>${c.person.verified && d.settings().badges !== 'hide' ? `<svg class="vf${d.settings().badges === 'blue' ? ' blue' : ''}" viewBox="0 0 24 24" role="img" aria-label="verified"><path d="${VERIFIED}"/></svg>` : ''}<span>@${esc(c.person.handle)}</span></span>` : `<span class="lab"><span class="nm"><span>${lit(c.label)}</span>${chg ? '<i class="dot" aria-label="changed"></i>' : ''}</span>${c.note ? `<small>${esc(c.note)}</small>` : ''}</span>`;
-        return `${head}<div class="it ${c.person ? 'pp ' : ''}${i === sel ? 'sel' : ''}" data-i="${i}" role="option">${face}${lab}${right}</div>`;
-      })
-      .join('');
+      }
+      const chg = !!c.options && value(c) !== defVal(c);
+      const face = c.person
+        ? c.person.avatar
+          ? h('img', { className: 'av', attrs: { src: c.person.avatar, alt: '', width: '24', height: '24' } })
+          : h('span', { className: 'av' })
+        : null;
+      const lab = c.person
+        ? h(
+            'span',
+            { className: 'who' },
+            h('b', { text: c.label }),
+            c.person.verified && d.settings().badges !== 'hide'
+              ? svgIcon('0 0 24 24', [{ tag: 'path', attrs: { d: VERIFIED } }], {
+                  class: `vf${d.settings().badges === 'blue' ? ' blue' : ''}`,
+                  role: 'img',
+                  'aria-label': 'verified',
+                })
+              : null,
+            h('span', { text: `@${c.person.handle}` }),
+          )
+        : h(
+            'span',
+            { className: 'lab' },
+            h('span', { className: 'nm' }, h('span', undefined, ...lit(c.label)), chg ? h('i', { className: 'dot', attrs: { 'aria-label': 'changed' } }) : null),
+            c.note ? h('small', { text: c.note }) : null,
+          );
+      const right: (Node | string | false | null)[] = c.options
+        ? [
+            chg ? h('u', { className: 'rs', text: 'reset', data: { reset: '' } }) : null,
+            h(
+              'span',
+              { className: 'seg' },
+              ...c.options.map((o) => h('span', { className: o === value(c) ? 'on' : '', text: c.show?.[o] ?? o, data: { opt: o } })),
+            ),
+          ]
+        : [h('span', { className: 'hint', text: String(c.hint ?? '') })]; // a person's hint is X's text (it can quote display names)
+      nodes.push(
+        h(
+          'div',
+          {
+            className: `it ${c.person ? 'pp ' : ''}${i === sel ? 'sel' : ''}`,
+            attrs: { role: 'option' },
+            data: { i: String(i) },
+          },
+          face,
+          lab,
+          ...right,
+        ),
+      );
+    });
     // The foot, under everything. Tune carries the colophon (which build, who made it); the palette, opened
     // many times a day, carries only the mark, which opens tune.
     const about = tuneOnly || input.value.trim().toLowerCase() === 'tune';
-    list.insertAdjacentHTML('beforeend', about
-      ? `<div class="foot"><span>x–minimal ${VERSION}</span><a href="/codycollier" data-foot>made by @codycollier</a></div>`
-      : `<div class="foot"><button class="logo" data-tune aria-label="x–minimal: open tune" title="x–minimal">${MARK}</button></div>`);
+    const foot = about
+      ? h('div', { className: 'foot' }, h('span', { text: `x–minimal ${VERSION}` }), h('a', { text: 'made by @codycollier', attrs: { href: '/codycollier' }, data: { foot: '' } }))
+      : h(
+          'div',
+          { className: 'foot' },
+          h(
+            'button',
+            { className: 'logo', attrs: { 'aria-label': 'x–minimal: open tune', title: 'x–minimal' }, data: { tune: '' } },
+            svgIcon(
+              '9 15 46 34',
+              [
+                { tag: 'polygon', attrs: { points: '17,15 24,15 47,49 40,49' } },
+                { tag: 'polygon', attrs: { points: '40,15 47,15 24,49 17,49' } },
+                { tag: 'rect', attrs: { x: '9', y: '29.1', width: '46', height: '5.8' } },
+              ],
+              { 'aria-hidden': 'true' },
+            ),
+          ),
+        );
+    list.replaceChildren(...nodes, foot);
     list.querySelector('.sel')?.scrollIntoView({ block: 'nearest' });
   }
 
@@ -549,7 +653,11 @@ export function mountUi(d: Deps): Ui {
     aside(n, isShown) {
       const parts = [n.grok && `${n.grok} @grok`, n.emoji && `${n.emoji} emoji-only`].filter(Boolean);
       asideEl.hidden = !parts.length;
-      asideEl.innerHTML = `<span>set aside</span><span>${parts.join(' · ')}</span><button type="button">${isShown ? 'hide' : 'show'}</button>`;
+      asideEl.replaceChildren(
+        h('span', { text: 'set aside' }),
+        h('span', { text: parts.join(' · ') }),
+        h('button', { text: isShown ? 'hide' : 'show', attrs: { type: 'button' } }),
+      );
     },
   };
 }
@@ -557,10 +665,6 @@ export function mountUi(d: Deps): Ui {
 function editing(e: KeyboardEvent) {
   const t = e.composedPath()[0] as HTMLElement | undefined;
   return !!t && (t.isContentEditable || /^(input|textarea|select)$/i.test(t.tagName));
-}
-
-function esc(s: string) {
-  return s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 }
 
 const STYLE = `
@@ -583,6 +687,7 @@ kbd { font: inherit; color: var(--rx-ink-3); }
   font: 400 var(--rx-rail, 13.5px)/28px var(--rx-sys);
   color: var(--rx-ink-2);
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 @media (max-width: 999px) { .rail { display: none; } }
 .rail a { display: flex; justify-content: space-between; align-items: baseline; transition: color var(--rx-fast) var(--rx-ease); }
@@ -617,6 +722,7 @@ kbd { font: inherit; color: var(--rx-ink-3); }
   overflow: hidden;
   font: 400 14px/20px var(--rx-sans);
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
   animation: rise .18s cubic-bezier(.2,.8,.2,1);
 }
 .bar { display: flex; align-items: center; gap: 12px; height: 56px; padding: 0 18px; border-bottom: 1px solid var(--rx-line); }
@@ -624,6 +730,7 @@ kbd { font: inherit; color: var(--rx-ink-3); }
 .bar kbd { border: 1px solid var(--rx-line-2); border-radius: 3px; padding: 5px 6px 6px; text-box: trim-both cap alphabetic; }
 input { all: unset; flex: 1; font: 400 17px/24px var(--rx-sans); letter-spacing: -0.01em; color: var(--rx-ink); caret-color: var(--rx-accent); }
 input::placeholder { color: var(--rx-ink-3); }
+input::selection { background: var(--rx-select, color-mix(in srgb, var(--rx-accent) 26%, transparent)); }
 /* The scrollbar has its own lane (it used to sit over the option chips) and is a thin gray line, not the system's. */
 /* contain: reaching the end of the list must not hand the wheel on to the feed behind the palette. */
 .list { max-height: min(62vh, 560px); overflow-y: auto; overscroll-behavior: contain; padding: 4px 0 8px; scrollbar-width: thin; scrollbar-color: var(--rx-line-2, #d4d2ca) transparent; scrollbar-gutter: stable; }
@@ -662,6 +769,10 @@ input::placeholder { color: var(--rx-ink-3); }
  * Inter: a padding nudge that centered it on one system sank it on another. One px more below than above lifts
  * the word half a px, so plain lowercase words (sans) and ones with tall letters (dark, 14) balance. */
 .seg span { color: var(--rx-ink-3); cursor: pointer; padding: 7px 8px 8px; text-box: trim-both cap alphabetic; border-radius: 4px; transition: background-color .06s, color .06s; }
+@supports not (text-box: trim-both cap alphabetic) {
+  .bar kbd { padding: 3px 6px 4px; }
+  .seg span { padding: 5px 8px 6px; }
+}
 .seg span:hover { color: var(--rx-ink); background: color-mix(in srgb, var(--rx-ink) 7%, transparent); }
 .seg span:active { background: color-mix(in srgb, var(--rx-ink) 16%, transparent); transform: translateY(0.5px); }
 .seg span.on { color: var(--rx-ink); background: color-mix(in srgb, var(--rx-ink) 12%, transparent); font-weight: 500; }

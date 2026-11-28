@@ -2,18 +2,18 @@
 
 Last updated November 26, 2026.
 
-X–Minimal is a Chrome extension that restyles x.com. It runs entirely in your browser, without an account, analytics or a server of its own. It doesn't collect, sell or share any data about you, and it sends nothing to its maker or to anyone else.
+X–Minimal is a browser extension for Chrome and Firefox that restyles x.com. It runs entirely in your browser, without an account, analytics or a server of its own. It doesn't collect, sell or share any data about you, and it sends nothing to its maker or to anyone else.
 
 ## What stays in your browser
 
 X–Minimal keeps a few things on your device so it works the way you left it:
 
-- Your settings, in the extension's own storage (`chrome.storage.local`) and in a copy on x.com's page storage, so the first frame of the page is already styled.
+- Your settings, in the extension's own storage (`browser.storage.local`) and in a copy on x.com's page storage, so the first frame of the page is already styled.
 - The id of the newest post you read in your Following feed, for the line that marks where you stopped reading.
 - A list of up to 500 numbers, one score per post you have scrolled past, used to mark standout posts. The list holds no post ids, names or text.
 - X's own `night_mode` cookie, which X–Minimal sets when you choose dark or light so X draws the page that way.
 
-Removing the extension deletes its own storage. The copies on x.com stay until you clear x.com's site data in Chrome.
+Removing the extension deletes its own storage. The copies on x.com stay until you clear x.com's site data in your browser.
 
 ## Requests it makes
 

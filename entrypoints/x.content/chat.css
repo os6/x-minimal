@@ -8,6 +8,7 @@
   background: var(--rx-bg) !important;
   color: var(--rx-ink);
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
   --chat-accent: var(--rx-ink) !important;
   --color-brand: var(--rx-ink) !important;
 }

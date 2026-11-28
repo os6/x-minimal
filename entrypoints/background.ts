@@ -16,6 +16,7 @@ export default defineBackground(() => {
   async function badge(on: boolean) {
     await browser.action.setBadgeText({ text: on ? '' : 'off' });
     await browser.action.setBadgeBackgroundColor({ color: '#111111' });
+    await browser.action.setBadgeTextColor?.({ color: '#ffffff' });
   }
 
   // Dev builds only (X_MINIMAL_DEV): ⌘K → "send page structure" posts one text
