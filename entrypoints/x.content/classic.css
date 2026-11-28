@@ -6583,3 +6583,41 @@ html[data-rx-links='card']:not(#rx) article [data-testid='card.layoutLarge.media
   font: 400 12px/16px var(--rx-sys);
   color: var(--rx-ink-3);
 }
+
+/* ── "agent", after share ──
+ * One more word in the action row, set like the others: gray, the second ink while the pointer is on the post,
+ * ink under the pointer, and a tick for a moment once the post is on the clipboard. */
+html:not(#rx):not(#q) [role='group'] > [data-rx-agent] {
+  all: unset;
+  /* The same box as X's own five (20px tall with 7px above the line, drawn 2px into the row's bottom edge), so
+   * the word sits on their baseline. */
+  display: flex;
+  align-items: baseline;
+  box-sizing: border-box;
+  flex: none;
+  height: 20px;
+  line-height: 20px;
+  cursor: pointer;
+  padding-top: 7px;
+  margin-bottom: -2px;
+  font-family: var(--rx-sys);
+  font-size: var(--rx-meta);
+  color: var(--rx-ink-3);
+  transition: color var(--rx-fast) var(--rx-ease);
+}
+html:not(#rx):not(#q) article:hover [role='group'] > [data-rx-agent] {
+  color: var(--rx-ink-2);
+}
+html:not(#rx):not(#q) [role='group'] > [data-rx-agent]:hover,
+html:not(#rx):not(#q) [role='group'] > [data-rx-agent][data-rx-done] {
+  color: var(--rx-ink);
+}
+html:not(#rx):not(#q) [role='group'] > [data-rx-agent][data-rx-done]::after {
+  content: '✓';
+  margin-inline-start: 4px;
+}
+html:not(#rx):not(#q) [role='group'] > [data-rx-agent]:focus-visible {
+  outline: 1px solid var(--rx-ink-3);
+  outline-offset: 3px;
+  border-radius: 3px;
+}

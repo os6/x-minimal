@@ -31,6 +31,7 @@ Open `chrome://extensions`, turn on Developer mode, click **Load unpacked**, and
 - Layout: one 640px column and a text rail (`home`, `explore`, `notifications`, `chat`, `bookmarks`, `profile`).
 - Type: your system's own sans throughout (San Francisco on a Mac, Segoe UI on Windows). X–Minimal bundles and downloads no fonts. Interface labels are lowercase; names and what people wrote keep their case.
 - Posts: 32px avatars on one gutter and text on another. The action row is a gray line of words and counts (`reply 4 · repost 2 · like 118`), with your own likes and reposts in the accent. Quoted posts are blockquotes with a rule on the left.
+- Agent: the last word in a post's action row, `agent`, copies the post as Markdown for an AI agent: the text with its links, photos as direct links at original size, GIFs as their mp4, a video as its poster frame and a link to X's JSON that lists the mp4 files, and the quoted post as a blockquote. On an opened post it copies the author's thread. It reads the page that is already drawn and makes no request. Classic app only for now.
 - Post pages: the opened post is set larger, its date line carries the view count, and replies by the author are tagged. "@grok is this true" and emoji-only replies are folded behind one line you can open.
 - Home: opens on For you (or Following) with the tab bar hidden. In Following, a line marks where you stopped reading.
 - Profiles: name, bio and one lowercase line of facts. Banners are off by default.

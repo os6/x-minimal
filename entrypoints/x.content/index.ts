@@ -8,6 +8,7 @@ import { mountUi, type Person, type Ui } from './ui';
 import { capture, issueUrl } from './capture';
 import { measure, timed } from './perf';
 import { checkStyles } from './check';
+import { postMarkdown } from './agent';
 
 // x–minimal runs at document_start so the first frame is already restyled: the
 // stylesheet and html[data-rx-*] go in before X paints, from a localStorage
@@ -1847,6 +1848,22 @@ export default defineContentScript({
         if (!art.dataset.rxPid || art.dataset.rxTrFor === art.dataset.rxPid || !art.closest('main')) continue;
         if (offerTranslate(art)) art.dataset.rxTrFor = art.dataset.rxPid;
       }
+      // "agent", the last word in every post's action row (classic app): copies the post as Markdown for an
+      // agent. Appended after X's own children, so X's redraws of the row never find a node of ours between two
+      // of its own.
+      if (app === 'classic') {
+        for (const art of only ?? document.querySelectorAll<HTMLElement>('main article[data-rx-pid]')) {
+          if (!art.dataset.rxPid || art.parentElement?.closest('article')) continue;
+          const group = art.querySelector<HTMLElement>('[role="group"]:not([aria-roledescription])');
+          if (!group || group.querySelector(':scope > [data-rx-agent]')) continue;
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.setAttribute('data-rx-agent', '');
+          b.setAttribute('aria-label', 'Copy for an agent: Markdown with media links');
+          b.textContent = 'agent';
+          group.append(b);
+        }
+      }
       if (route === 'home' && !document.querySelector('[data-rx-hide="composer"]')) {
         const bar = document.querySelector('[aria-label="Home timeline"] [data-testid="toolBar"]');
         let el = bar;
@@ -2803,6 +2820,29 @@ export default defineContentScript({
         e.preventDefault();
         e.stopPropagation();
         orig.click();
+      },
+      true,
+    );
+
+    // ── "agent": the post (or, on a post's page, the author's thread) to the clipboard as Markdown ──
+    document.addEventListener(
+      'click',
+      (e) => {
+        const b = (e.target as Element).closest?.<HTMLElement>('[data-rx-agent]');
+        if (!b) return;
+        e.preventDefault();
+        e.stopPropagation();
+        const art = b.closest<HTMLElement>('article');
+        if (!art) return;
+        const md = postMarkdown(art);
+        navigator.clipboard.writeText(md.text).then(
+          () => {
+            b.setAttribute('data-rx-done', '');
+            window.setTimeout(() => b.removeAttribute('data-rx-done'), 1200);
+            ui?.toast(md.posts > 1 ? `thread copied as markdown (${md.posts} posts)` : 'copied as markdown');
+          },
+          () => ui?.toast('copy failed: click the page first, then try again'),
+        );
       },
       true,
     );

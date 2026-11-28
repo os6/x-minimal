@@ -28,6 +28,10 @@ These requests go from your browser to X, signed in as you, exactly as X's own p
 
 "report a problem" and "report a popup" in the palette copy an outline of the page to your clipboard (or save it as a file) and open X–Minimal's GitHub issue form in a new tab. The outline has tags and test ids, with names and text replaced by their lengths and outside links removed, plus your X–Minimal settings and version, your browser version and your platform. The form opens with the kind of page, the X–Minimal version and your browser filled in. Nothing is sent until you submit the issue yourself, and "copy a report" only copies the outline.
 
+## Copying a post for an agent
+
+"agent" in a post's action row puts that post (on an opened post, the author's thread) on your clipboard as Markdown: its text, links, and the addresses of its photos and video. It is read from the page already in front of you; X–Minimal makes no request to do it and sends the text nowhere. What happens to it next is up to where you paste it. The Markdown includes a link to X's own syndication host (cdn.syndication.twimg.com) for the post's video files; X–Minimal never opens that link itself.
+
 ## Permissions
 
 X–Minimal asks for one permission, `storage`, to keep your settings. Its content scripts run on x.com, pro.x.com and twitter.com so it can restyle those pages.
