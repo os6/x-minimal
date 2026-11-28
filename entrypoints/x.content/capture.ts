@@ -33,14 +33,14 @@ export function issueUrl(ctx: Ctx, kind: 'page' | 'popup'): string {
   }
   const page = kind === 'popup' ? 'a menu, hover card or popup' : (PAGE[ctx.route] ?? 'another page');
   const where = `${page} (${ctx.app === 'classic' ? "X's classic app" : ctx.app === 'next' ? "X's new app" : "X's app not detected"})`;
-  const browserName = /(Edg|OPR|Chrome)\/(\d+)/.exec(navigator.userAgent);
+  const browserName = /(Edg|OPR|Chrome|Firefox)\/(\d+)/.exec(navigator.userAgent);
   const os = /Mac/.test(navigator.platform) ? 'macOS' : /Win/.test(navigator.platform) ? 'Windows' : /Linux/.test(navigator.platform) ? 'Linux' : navigator.platform;
   const q = new URLSearchParams({
     template: 'bug.yml',
     title: `[${page}] `,
     page: where,
     version,
-    browser: `${browserName ? `${{ Edg: 'Edge', OPR: 'Opera', Chrome: 'Chrome' }[browserName[1]!]} ${browserName[2]}` : 'unknown'} on ${os}`,
+    browser: `${browserName ? `${{ Edg: 'Edge', OPR: 'Opera', Chrome: 'Chrome', Firefox: 'Firefox' }[browserName[1]!]} ${browserName[2]}` : 'unknown'} on ${os}`,
   });
   return `${home}/issues/new?${q}`;
 }
@@ -67,7 +67,7 @@ export async function capture(ctx: Ctx, mode: 'copy' | 'send' | 'report' = 'copy
     } catch {
       // the extension was reloaded under this tab
     }
-    const ua = /(Edg|OPR|Chrome)\/[\d.]+/.exec(navigator.userAgent)?.[0] ?? 'browser';
+    const ua = /(Edg|OPR|Chrome|Firefox)\/[\d.]+/.exec(navigator.userAgent)?.[0] ?? 'browser';
     lines.push(`x-minimal report · v${version} · ${ua} · ${navigator.platform} · names, text and links removed`, `settings ${JSON.stringify(ctx.settings)}`);
   }
   lines.push(
@@ -123,10 +123,14 @@ export async function capture(ctx: Ctx, mode: 'copy' | 'send' | 'report' = 'copy
     ta.remove();
   }
   if (!copied) {
+    const url = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
     const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
+    a.href = url;
     a.download = `x-minimal-capture-${ctx.route || 'page'}.txt`;
+    (document.body ?? document.documentElement).append(a);
     a.click();
+    a.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
   const kb = Math.round(text.length / 1024);
   if (redact) return copied ? `copied a ${kb} KB report with names and text left out. paste it into your bug report` : `saved a ${kb} KB report as a file, with names and text left out`;

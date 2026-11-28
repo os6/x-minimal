@@ -135,7 +135,7 @@ html[data-rx]:not(#rx) .dark-theme {
 html {
   --rx-sans: system-ui, sans-serif;
   /* No face is named: whatever this machine calls its mono. */
-  --rx-mono: ui-monospace, monospace;
+  --rx-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
   --rx-read: var(--rx-sans);
   --rx-read-size: 14px;
   --rx-read-lh: 21px;

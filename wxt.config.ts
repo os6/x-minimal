@@ -23,13 +23,29 @@ export default defineConfig({
     // rewriting (groupRules) passes through untouched.
     build: { modulePreload: { polyfill: false }, cssTarget: 'chrome105' },
   }),
-  manifest: () => ({
+  manifest: ({ browser }) => ({
     name: 'x–minimal: a quiet theme for x / twitter',
     short_name: 'x–minimal',
     description: 'restyles x (twitter) as one quiet column in dark or light, with words in place of icons. it collects no data.',
     homepage_url: 'https://github.com/os6/x-minimal',
     permissions: ['storage'],
     ...(dev ? { host_permissions: [`${receiver}/*`] } : {}),
+    ...(browser === 'firefox'
+      ? {
+          browser_specific_settings: {
+            gecko: {
+              id: 'x-minimal@os6.github.io',
+              strict_min_version: '140.0',
+              data_collection_permissions: {
+                required: ['none'],
+              },
+            },
+            gecko_android: {
+              strict_min_version: '142.0',
+            },
+          },
+        }
+      : {}),
     action: { default_title: 'turn x–minimal on or off (⌥⇧r)' },
     commands: {
       toggle: {

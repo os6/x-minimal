@@ -20,6 +20,7 @@ import { checkStyles } from './check';
 // are gated on it.
 
 type App = 'next' | 'classic';
+declare const cloneInto: (<T>(obj: T, targetScope: object) => T) | undefined;
 
 export default defineContentScript({
   matches: ['https://x.com/*', 'https://twitter.com/*', 'https://pro.x.com/*'],
@@ -55,6 +56,11 @@ export default defineContentScript({
     const gate = /rx-gate\s*\{[^}]*\}/.exec(css);
     const GATE = gate ? gate.index : css.length;
     const GATED = gate ? css.slice(gate.index + gate[0].length) : '';
+    // Firefox does not inherit html[data-rx]::selection to descendants, so
+    // the Firefox build adds a gated ::selection rule inside the switchable sheet.
+    const FF_SEL = import.meta.env.FIREFOX
+      ? '\n::selection{background:var(--rx-select,color-mix(in srgb,var(--rx-accent) 26%,transparent))}'
+      : '';
     const style = document.createElement('style');
     style.id = 'x-minimal';
     style.textContent = css.slice(0, GATE);
@@ -120,7 +126,7 @@ export default defineContentScript({
         if (on === (r.el.media === 'not all')) r.el.media = on ? '' : 'not all';
       }
     }
-    setSheets(GATED);
+    setSheets(GATED + FF_SEL);
     html.append(sheets);
     // Our sheets sit last in the document, after X's own (React Native Web
     // writes its classes into <head>), so a tie in specificity goes to x–minimal:
@@ -393,7 +399,7 @@ export default defineContentScript({
       else if (html.hasAttribute('data-app-env') || document.querySelector('[data-engagement-action], [data-navigation-stop]')) app = 'next';
       if (!app) return;
       html.dataset.rxApp = app;
-      setSheets(GATED + (app === 'classic' ? classicCss : nextCss));
+      setSheets(GATED + (app === 'classic' ? classicCss : nextCss) + FF_SEL);
       applyGround();
     }
 
@@ -589,8 +595,9 @@ export default defineContentScript({
     function go(path: string) {
       const a = nativeLink(path);
       if (a) return a.click();
-      history.pushState(history.state, '', path);
-      dispatchEvent(new PopStateEvent('popstate', { state: history.state }));
+      const state = typeof cloneInto === 'function' ? cloneInto(history.state, window) : history.state;
+      history.pushState(state, '', path);
+      dispatchEvent(new PopStateEvent('popstate', { state }));
     }
 
     function write() {
@@ -697,7 +704,8 @@ export default defineContentScript({
       if (!el) {
         el = document.createElement('style');
         el.id = 'x-minimal-chat';
-        el.textContent = `[data-xchat-root]:not(#rx), [data-xchat-root]:not(#rx) [data-theme] {${MAP}}\n${chatCss}`;
+        const ffSel = import.meta.env.FIREFOX ? '\n:not(#rx)::selection{background:var(--rx-select,color-mix(in srgb,var(--rx-accent) 26%,transparent))}' : '';
+        el.textContent = `[data-xchat-root]:not(#rx), [data-xchat-root]:not(#rx) [data-theme] {${MAP}}\n${chatCss}${ffSel}`;
         root.append(el);
         // "seen" under a message opens its "seen by" card when the pointer so
         // much as crosses it, so cards kept popping up while you moved about
@@ -3209,7 +3217,7 @@ export default defineContentScript({
           if (h > 0 && h < 120) {
             const timing = { duration: 260, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' };
             for (let c: Element | null = rowCell.nextElementSibling; c; c = c.nextElementSibling) c.animate({ translate: [`0 ${-h}px`, '0 0'] }, timing);
-            rowCell.animate({ opacity: [0, 0, 1], offset: [0, 0.5, 1] }, timing);
+            rowCell.animate([{ opacity: 0, offset: 0 }, { opacity: 0, offset: 0.5 }, { opacity: 1, offset: 1 }], timing);
           }
         }
         if (suggested) hideSuggested();
