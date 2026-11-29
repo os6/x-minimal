@@ -3331,12 +3331,12 @@ export default defineContentScript({
     // Never stay hidden: the column shows after 1.5s even if no post appeared.
     window.setTimeout(() => html.hasAttribute('data-rx-ready') || markReady(), 1500);
 
-    // The like or save dot pops only for a press of yours: the row is marked
-    // for the length of the pop.
+    // The save dot pops only for a press of yours: the row is marked for the
+    // length of the pop.
     document.addEventListener(
       'click',
       (e) => {
-        const b = (e.target as Element).closest?.('[role="group"] :is([data-testid="like"], [data-testid="bookmark"])');
+        const b = (e.target as Element).closest?.('[role="group"] [data-testid="bookmark"]');
         const g = b?.closest('[role="group"]');
         if (!g) return;
         g.setAttribute('data-rx-popnow', '');
