@@ -74,6 +74,7 @@ const TUNE: Tune[] = [
 
   { section: 'posts', key: 'counts', label: 'counts in the feed', options: CHOICES.counts, show: { hover: 'on hover', on: 'always' }, note: 'reply, repost and like numbers under posts' },
   { section: 'posts', key: 'views', label: 'view counts', options: CHOICES.views, show: { post: 'opened post' }, note: 'on an opened post’s date line, or nowhere' },
+  { section: 'posts', key: 'stickyPostHeader', label: 'sticky header', options: ONOFF, note: 'the title bar on an opened post page; off lets it scroll with the page' },
   { section: 'posts', key: 'avatars', label: 'avatars', options: CHOICES.avatars, show: { color: 'color', mono: 'gray' }, note: 'in color, gray until you point at them, or none' },
   { section: 'posts', key: 'badges', label: 'verified badges', options: CHOICES.badges, show: { ink: 'plain' }, note: 'the check beside names: text color, x’s blue, or hidden' },
   { section: 'posts', key: 'grok', label: 'grok button', options: CHOICES.grok, note: 'on each post and at the end of a translation line' },

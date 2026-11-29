@@ -16,6 +16,7 @@
     "build": "wxt build",
     "zip": "wxt zip",
     "check": "tsc --noEmit && bun tests/siblint.ts",
+    "test:like-label": "bun tests/like-label.ts",
     "postinstall": "wxt prepare",
     "audit": "X_MINIMAL_E2E=1 wxt build && bun tests/audit.ts",
     "gallery": "bun scripts/gallery.ts"

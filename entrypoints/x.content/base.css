@@ -469,6 +469,15 @@ html[data-rx-scroll='down']:not([data-rx-route='chat']) [data-rx-header] {
   opacity: 0;
   pointer-events: none;
 }
+html[data-rx-route='status'][data-rx-post-header='off'] [data-rx-header] {
+  position: static !important;
+  inset-block-start: auto !important;
+  transform: none !important;
+  opacity: 1 !important;
+  pointer-events: auto !important;
+  transition: none !important;
+  will-change: auto !important;
+}
 
 /* Press: everything you can tap dips a little. */
 :is(.x-engagement-button, [data-slot='xds-button'], [role='group'] :is(button, a)[data-testid], [data-testid$='-follow'], [data-testid$='-unfollow'], [data-testid='tweetButtonInline'], [data-testid='tweetButton']) {
@@ -477,19 +486,34 @@ html[data-rx-scroll='down']:not([data-rx-route='chat']) [data-rx-header] {
 :is(.x-engagement-button, [data-slot='xds-button'], [role='group'] :is(button, a)[data-testid], [data-testid$='-follow'], [data-testid$='-unfollow'], [data-testid='tweetButtonInline'], [data-testid='tweetButton']):active {
   transform: scale(0.96);
 }
+html:not(#rx) [data-engagement-action='like'] .x-engagement-button:active,
+html:not(#rx) [role='group'] :is(button, a)[data-testid='like']:active,
+html:not(#rx) [role='group'] :is(button, a)[data-testid='unlike']:active {
+  transform: none !important;
+}
 
-/* The like / keep dot pops in. */
+/* The saved dot pops in. */
 @keyframes rx-pop {
   0% { scale: 0; }
   60% { scale: 1.35; }
   100% { scale: 1; }
 }
-/* Only when you have just pressed it (the script marks the row for a moment):
- * left on every liked or saved post, the dot popped again each time a post
- * was drawn, so a page of likes twitched as it loaded. */
-[data-rx-popnow] :is([data-testid='unlike'], [data-testid='removeBookmark']) > div:first-child::before,
-[data-rx-popnow] :is([data-testid='unlike'], [data-testid='removeBookmark']) > div:first-child::after {
+/* Only pop the saved dot after a press; like feedback stays on the label. */
+[data-rx-popnow] [data-testid='removeBookmark'] > div:first-child::before,
+[data-rx-popnow] [data-testid='removeBookmark'] > div:first-child::after {
   animation: rx-pop 0.34s var(--rx-ease);
+}
+
+/* Settle the visible like/liked label without moving the button. */
+@keyframes rx-like-word-settle {
+  0% { transform: translateY(2px); }
+  55% { transform: translateY(-1px); }
+  100% { transform: translateY(0); }
+}
+html:not(#rx) [role='group'][data-rx-like-motion] [data-testid='like'] > div:first-child::before,
+html:not(#rx) [role='group'][data-rx-like-motion] [data-testid='unlike'] > div:first-child::after,
+html:not(#rx) [role='group'][data-rx-like-motion] [data-engagement-action='like'] .x-engagement-pill::before {
+  animation: rx-like-word-settle 220ms var(--rx-ease) both;
 }
 
 /* Type finishing: no one-word last lines, balanced titles. */

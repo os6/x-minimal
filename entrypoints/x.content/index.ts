@@ -8,6 +8,7 @@ import { mountUi, type Person, type Ui } from './ui';
 import { capture, issueUrl } from './capture';
 import { measure, timed } from './perf';
 import { checkStyles } from './check';
+import { installLikeLabelMotion } from './like-label';
 
 // x–minimal runs at document_start so the first frame is already restyled: the
 // stylesheet and html[data-rx-*] go in before X paints, from a localStorage
@@ -252,6 +253,7 @@ export default defineContentScript({
       html.dataset.rxHometabs = s.homeTabs;
       toggleAttr('data-rx-keep', s.keep);
       html.dataset.rxCounts = s.counts;
+      html.dataset.rxPostHeader = s.stickyPostHeader ? 'on' : 'off';
       html.dataset.rxAvatars = s.avatars;
       html.dataset.rxBanner = s.banner;
       html.dataset.rxDensity = s.density;
@@ -3329,12 +3331,12 @@ export default defineContentScript({
     // Never stay hidden: the column shows after 1.5s even if no post appeared.
     window.setTimeout(() => html.hasAttribute('data-rx-ready') || markReady(), 1500);
 
-    // The like or save dot pops only for a press of yours: the row is marked
-    // for the length of the pop.
+    // The save dot pops only for a press of yours: the row is marked for the
+    // length of the pop.
     document.addEventListener(
       'click',
       (e) => {
-        const b = (e.target as Element).closest?.('[role="group"] :is([data-testid="like"], [data-testid="bookmark"])');
+        const b = (e.target as Element).closest?.('[role="group"] [data-testid="bookmark"]');
         const g = b?.closest('[role="group"]');
         if (!g) return;
         g.setAttribute('data-rx-popnow', '');
@@ -3342,6 +3344,7 @@ export default defineContentScript({
       },
       { capture: true, passive: true },
     );
+    installLikeLabelMotion(() => s.enabled && !bare);
   },
 });
 
