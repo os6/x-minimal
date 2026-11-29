@@ -560,12 +560,9 @@ article [data-navigation-stop]:has(> article):hover {
 article [data-navigation-stop] > article > div.p-3 {
   padding: 0 !important;
 }
-article [data-navigation-stop] > article .x-link:has(img) {
-  width: 16px !important;
-  height: 16px !important;
-}
-article [data-navigation-stop] > article .x-link:has(img) img,
-article [data-navigation-stop] > article .x-link:has(img) > * {
+article [data-navigation-stop] > article .x-link:has(> .x-avatar),
+article [data-navigation-stop] > article .x-link > .x-avatar,
+article [data-navigation-stop] > article .x-link > .x-avatar img {
   width: 16px !important;
   height: 16px !important;
 }
@@ -620,7 +617,7 @@ article [data-navigation-stop] > article .flex-col.gap-1 > .flex.items-center.ga
 article [data-navigation-stop] > article .flex-col.gap-1 > .flex.items-center.gap-1:first-child {
   align-items: baseline !important;
 }
-article [data-navigation-stop] > article .flex-col.gap-1 > .flex.items-center.gap-1:first-child > .x-link:has(img) {
+article [data-navigation-stop] > article .flex-col.gap-1 > .flex.items-center.gap-1:first-child > .x-link:has(> .x-avatar) {
   align-self: center;
 }
 /* An opened post's date line (time · date · views): every piece at one size. */
