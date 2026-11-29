@@ -486,6 +486,11 @@ html[data-rx-route='status'][data-rx-post-header='off'] [data-rx-header] {
 :is(.x-engagement-button, [data-slot='xds-button'], [role='group'] :is(button, a)[data-testid], [data-testid$='-follow'], [data-testid$='-unfollow'], [data-testid='tweetButtonInline'], [data-testid='tweetButton']):active {
   transform: scale(0.96);
 }
+html:not(#rx) [data-engagement-action='like'] .x-engagement-button:active,
+html:not(#rx) [role='group'] :is(button, a)[data-testid='like']:active,
+html:not(#rx) [role='group'] :is(button, a)[data-testid='unlike']:active {
+  transform: none !important;
+}
 
 /* The like / keep dot pops in. */
 @keyframes rx-pop {
@@ -499,6 +504,23 @@ html[data-rx-route='status'][data-rx-post-header='off'] [data-rx-header] {
 [data-rx-popnow] :is([data-testid='unlike'], [data-testid='removeBookmark']) > div:first-child::before,
 [data-rx-popnow] :is([data-testid='unlike'], [data-testid='removeBookmark']) > div:first-child::after {
   animation: rx-pop 0.34s var(--rx-ease);
+}
+
+/* The label gives a small, reversible confirmation; X's number stays native. */
+html:not(#rx) [role='group'] [data-testid='like'] > div:first-child::before,
+html:not(#rx) [role='group'] [data-testid='unlike'] > div:first-child::after,
+html:not(#rx) [role='group'] [data-engagement-action='like'] .x-engagement-pill::before {
+  transition: transform var(--rx-fast) var(--rx-ease) !important;
+}
+html:not(#rx) [role='group'][data-rx-like-motion='dip'] [data-testid='like'] > div:first-child::before,
+html:not(#rx) [role='group'][data-rx-like-motion='dip'] [data-testid='unlike'] > div:first-child::after,
+html:not(#rx) [role='group'][data-rx-like-motion='dip'] [data-engagement-action='like'] .x-engagement-pill::before {
+  transform: translateY(2px) !important;
+}
+html:not(#rx) [role='group'][data-rx-like-motion='settle'] [data-testid='like'] > div:first-child::before,
+html:not(#rx) [role='group'][data-rx-like-motion='settle'] [data-testid='unlike'] > div:first-child::after,
+html:not(#rx) [role='group'][data-rx-like-motion='settle'] [data-engagement-action='like'] .x-engagement-pill::before {
+  transform: translateY(0) !important;
 }
 
 /* Type finishing: no one-word last lines, balanced titles. */

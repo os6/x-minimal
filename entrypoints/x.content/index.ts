@@ -8,6 +8,7 @@ import { mountUi, type Person, type Ui } from './ui';
 import { capture, issueUrl } from './capture';
 import { measure, timed } from './perf';
 import { checkStyles } from './check';
+import { installLikeLabelMotion } from './like-label';
 
 // x–minimal runs at document_start so the first frame is already restyled: the
 // stylesheet and html[data-rx-*] go in before X paints, from a localStorage
@@ -3343,6 +3344,7 @@ export default defineContentScript({
       },
       { capture: true, passive: true },
     );
+    installLikeLabelMotion(() => s.enabled && !bare);
   },
 });
 
