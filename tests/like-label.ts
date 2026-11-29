@@ -92,22 +92,20 @@ try {
         content: getComputedStyle(host, pseudo).content,
         animation: getComputedStyle(host, pseudo).animationName,
         duration: getComputedStyle(host, pseudo).animationDuration,
-        transform: getComputedStyle(host, pseudo).transform,
         count: button.querySelector('[data-testid="app-text-transition-container"], .tabular-nums')?.textContent,
         flowCount: button.querySelectorAll('.rx-number-flow').length,
         targetClass: button.querySelectorAll('.rx-number-flow-target').length,
       };
     }, variant);
     assert.ok(during.content.includes('liked'), `${variant}: animate the liked label`);
-    assert.equal(during.animation, 'rx-like-word-confirm', `${variant}: confirm the label without bouncing`);
-    assert.equal(during.duration, '0.12s');
-    assert.equal(during.transform, 'none', `${variant}: do not move the label`);
+    assert.equal(during.animation, 'rx-like-word-settle', `${variant}: keep the label settle`);
+    assert.equal(during.duration, '0.22s');
     assert.equal(during.count, '159', `${variant}: leave the count in X's native text`);
     assert.equal(during.flowCount, 0, `${variant}: do not add a custom number flow`);
     assert.equal(during.targetClass, 0, `${variant}: do not mark the native count`);
     await page.waitForTimeout(280);
     assert.equal(await page.locator('[role="group"]').getAttribute('data-rx-like-motion'), null);
-    console.log(`${variant}: opacity-only label confirmation; native count remains untouched`);
+    console.log(`${variant}: 220ms label settle; native count remains untouched`);
   }
 
   await load('classic');
@@ -121,11 +119,15 @@ try {
   await load('classic');
   await page.locator('button').hover();
   await page.mouse.down();
-  const pressTransform = await page.locator('button').evaluate((button) => getComputedStyle(button).transform);
+  const pressMotion = await page.locator('button').evaluate((button) => {
+    const style = getComputedStyle(button);
+    return { transform: style.transform, scale: style.scale };
+  });
   await page.mouse.up();
-  assert.equal(pressTransform, 'none', 'keep the like button still; only its label moves');
+  assert.equal(pressMotion.transform, 'none', 'do not scale the like button');
+  assert.equal(pressMotion.scale, 'none', 'do not scale the like button');
   await page.waitForTimeout(260);
-  console.log('press feedback: no whole-button scale');
+  console.log('press feedback: no like-button scale');
 
   await load('classic');
   for (let toggle = 0; toggle < 3; toggle++) {

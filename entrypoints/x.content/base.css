@@ -492,7 +492,7 @@ html:not(#rx) [role='group'] :is(button, a)[data-testid='unlike']:active {
   transform: none !important;
 }
 
-/* The like / keep dot pops in. */
+/* The saved dot pops in. */
 @keyframes rx-pop {
   0% { scale: 0; }
   60% { scale: 1.35; }
@@ -504,15 +504,16 @@ html:not(#rx) [role='group'] :is(button, a)[data-testid='unlike']:active {
   animation: rx-pop 0.34s var(--rx-ease);
 }
 
-/* Confirm the like state without moving or bouncing the label. */
-@keyframes rx-like-word-confirm {
-  from { opacity: 0.82; }
-  to { opacity: 1; }
+/* Settle the visible like/liked label without moving the button. */
+@keyframes rx-like-word-settle {
+  0% { transform: translateY(2px); }
+  55% { transform: translateY(-1px); }
+  100% { transform: translateY(0); }
 }
 html:not(#rx) [role='group'][data-rx-like-motion] [data-testid='like'] > div:first-child::before,
 html:not(#rx) [role='group'][data-rx-like-motion] [data-testid='unlike'] > div:first-child::after,
 html:not(#rx) [role='group'][data-rx-like-motion] [data-engagement-action='like'] .x-engagement-pill::before {
-  animation: rx-like-word-confirm var(--rx-fast) var(--rx-ease) both;
+  animation: rx-like-word-settle 220ms var(--rx-ease) both;
 }
 
 /* Type finishing: no one-word last lines, balanced titles. */
