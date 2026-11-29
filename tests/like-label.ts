@@ -81,10 +81,7 @@ try {
   for (const variant of ['classic', 'next'] as const) {
     await load(variant);
     await page.locator('button').click();
-    await page.waitForFunction(() => {
-      const state = document.querySelector('[role="group"]')?.getAttribute('data-rx-like-motion');
-      return state === 'dip' || state === 'settle';
-    });
+    await page.waitForFunction(() => document.querySelector('[role="group"]')?.hasAttribute('data-rx-like-motion'));
     await page.waitForTimeout(12);
     const during = await page.evaluate((currentVariant) => {
       const button = document.querySelector('button')!;
@@ -92,23 +89,23 @@ try {
       const host = currentVariant === 'classic' ? button.firstElementChild! : button.querySelector('.x-engagement-pill')!;
       const pseudo = currentVariant === 'next' || button.getAttribute('data-testid') === 'like' ? '::before' : '::after';
       return {
-        state: group.getAttribute('data-rx-like-motion'),
         content: getComputedStyle(host, pseudo).content,
-        transition: getComputedStyle(host, pseudo).transitionDuration,
+        animation: getComputedStyle(host, pseudo).animationName,
+        duration: getComputedStyle(host, pseudo).animationDuration,
         count: button.querySelector('[data-testid="app-text-transition-container"], .tabular-nums')?.textContent,
         flowCount: button.querySelectorAll('.rx-number-flow').length,
         targetClass: button.querySelectorAll('.rx-number-flow-target').length,
       };
     }, variant);
-    assert.ok(during.state === 'dip' || during.state === 'settle');
     assert.ok(during.content.includes('liked'), `${variant}: animate the liked label`);
-    assert.equal(during.transition, '0.12s', `${variant}: use the existing fast motion token`);
+    assert.equal(during.animation, 'rx-like-word-settle', `${variant}: restore the original label settle`);
+    assert.equal(during.duration, '0.22s');
     assert.equal(during.count, '159', `${variant}: leave the count in X's native text`);
     assert.equal(during.flowCount, 0, `${variant}: do not add a custom number flow`);
     assert.equal(during.targetClass, 0, `${variant}: do not mark the native count`);
     await page.waitForTimeout(280);
     assert.equal(await page.locator('[role="group"]').getAttribute('data-rx-like-motion'), null);
-    console.log(`${variant}: label settles; native count remains untouched`);
+    console.log(`${variant}: original 220ms label settle; native count remains untouched`);
   }
 
   await load('classic');
@@ -135,6 +132,10 @@ try {
   await page.locator('button').click();
   await page.waitForTimeout(40);
   assert.equal(await page.locator('[role="group"]').getAttribute('data-rx-like-motion'), null);
+  assert.equal(
+    await page.locator('button').evaluate((button) => getComputedStyle(button.firstElementChild!, '::before').animationName),
+    'none',
+  );
   assert.equal(await page.locator('[data-testid="app-text-transition-container"]').textContent(), '159');
   console.log('reduced motion: no label movement; native count updates');
 } finally {

@@ -1,4 +1,4 @@
-type Motion = { frame: number; settleTimer: number; clearTimer: number };
+type Motion = { timer: number; frame: number };
 
 const motions = new WeakMap<HTMLElement, Motion>();
 const LIKE_BUTTON = '[data-testid="like"], [data-testid="unlike"], [data-engagement-action="like"] button';
@@ -7,25 +7,19 @@ function animateLikeLabel(group: HTMLElement) {
   const previous = motions.get(group);
   if (previous) {
     if (previous.frame) cancelAnimationFrame(previous.frame);
-    if (previous.settleTimer) window.clearTimeout(previous.settleTimer);
-    if (previous.clearTimer) window.clearTimeout(previous.clearTimer);
+    if (previous.timer) window.clearTimeout(previous.timer);
   }
 
   group.removeAttribute('data-rx-like-motion');
-  const motion: Motion = { frame: 0, settleTimer: 0, clearTimer: 0 };
-  motion.frame = requestAnimationFrame(() => {
-    motion.frame = 0;
-    group.setAttribute('data-rx-like-motion', 'dip');
-    motion.settleTimer = window.setTimeout(() => {
-      if (motions.get(group) === motion) group.setAttribute('data-rx-like-motion', 'settle');
-    }, 32);
-    motion.clearTimer = window.setTimeout(() => {
-      if (motions.get(group) !== motion) return;
+  const frame = requestAnimationFrame(() => {
+    group.setAttribute('data-rx-like-motion', '');
+    const timer = window.setTimeout(() => {
       group.removeAttribute('data-rx-like-motion');
       motions.delete(group);
-    }, 240);
+    }, 260);
+    motions.set(group, { timer, frame: 0 });
   });
-  motions.set(group, motion);
+  motions.set(group, { timer: 0, frame });
 }
 
 export function installLikeLabelMotion(enabled: () => boolean) {
