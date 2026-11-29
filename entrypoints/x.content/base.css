@@ -469,6 +469,15 @@ html[data-rx-scroll='down']:not([data-rx-route='chat']) [data-rx-header] {
   opacity: 0;
   pointer-events: none;
 }
+html[data-rx-route='status'][data-rx-post-header='off'] [data-rx-header] {
+  position: static !important;
+  inset-block-start: auto !important;
+  transform: none !important;
+  opacity: 1 !important;
+  pointer-events: auto !important;
+  transition: none !important;
+  will-change: auto !important;
+}
 
 /* Press: everything you can tap dips a little. */
 :is(.x-engagement-button, [data-slot='xds-button'], [role='group'] :is(button, a)[data-testid], [data-testid$='-follow'], [data-testid$='-unfollow'], [data-testid='tweetButtonInline'], [data-testid='tweetButton']) {

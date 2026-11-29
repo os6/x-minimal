@@ -44,6 +44,8 @@ export type Settings = {
   keep: boolean;
   /** View counts: on the opened post's date line, or nowhere. */
   views: 'post' | 'off';
+  /** Keep the title bar pinned on an opened post page. */
+  stickyPostHeader: boolean;
   /** A small ✦ on posts in the top ~5% of what you've scrolled past, by saves-weighted velocity. */
   signal: boolean;
   /** Click X's own "Show translation" on posts as they come up. */
@@ -57,7 +59,7 @@ export type Settings = {
 };
 
 export const DEFAULTS: Settings = {
-  v: 10,
+  v: 11,
   enabled: true,
   ground: 'ink',
   face: 'sans',
@@ -79,6 +81,7 @@ export const DEFAULTS: Settings = {
   homeTabs: 'hide',
   keep: false,
   views: 'post',
+  stickyPostHeader: true,
   signal: true,
   translate: true,
   asideGrok: true,
@@ -114,6 +117,7 @@ export function sanitize(raw: unknown): Settings {
     }
     // v9: badges are ink, blue or hidden (was show / hide).
     if (s.v < 9 || !['ink', 'blue', 'hide'].includes(s.badges)) s.badges = s.badges === 'hide' ? 'hide' : 'ink';
+    // v11: the additive stickyPostHeader setting defaults to true.
   }
   if (s.chat !== 'bubbles') s.chat = 'stacked';
   if (s.links !== 'line') s.links = 'card';
@@ -128,7 +132,7 @@ export function sanitize(raw: unknown): Settings {
   }
   // v10: the serif reading face is gone (sans · mono · x).
   if (!['sans', 'mono', 'x'].includes(s.face)) s.face = 'sans';
-  s.v = 10;
+  s.v = 11;
   return s;
 }
 

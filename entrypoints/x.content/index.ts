@@ -252,6 +252,7 @@ export default defineContentScript({
       html.dataset.rxHometabs = s.homeTabs;
       toggleAttr('data-rx-keep', s.keep);
       html.dataset.rxCounts = s.counts;
+      html.dataset.rxPostHeader = s.stickyPostHeader ? 'on' : 'off';
       html.dataset.rxAvatars = s.avatars;
       html.dataset.rxBanner = s.banner;
       html.dataset.rxDensity = s.density;
