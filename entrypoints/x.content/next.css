@@ -109,7 +109,13 @@ html[data-rx-app='next'] [role='group']:has(> [data-engagement-action]) > .flex.
   margin-inline-start: auto !important;
 }
 
-html[data-rx-app='next'][data-rx-route='home'][data-rx-hometabs='hide'] main div:has(> [role='tablist'] [data-pinned-timeline]) {
+/* The tab list can share its wrapper with the feed. Hide only the tabs. */
+html[data-rx-app='next'][data-rx-route='home'][data-rx-hometabs='hide'] main [role='tablist']:has([data-pinned-timeline]) {
+  display: none !important;
+}
+
+/* The inline editor can render before the tabs and feed in the same column. */
+html[data-rx-app='next'][data-rx-route='home'] main [data-media-upload-dropzone]:has(> form :is(textarea, [contenteditable='true'])):not(article *, [role='dialog'] *) {
   display: none !important;
 }
 
@@ -163,20 +169,36 @@ html[data-rx-app='next'] :is(
 article .w-10.shrink-0:has([data-post-avatar]) {
   width: 32px !important;
 }
-article [data-post-avatar] .x-avatar {
+article > .flex:has(> .w-10.shrink-0 [data-post-avatar]) {
+  column-gap: 12px !important;
+}
+/* When X draws the avatar in the author row, the avatar column holds a
+ * placeholder. Place the visible avatar over it without shifting the text. */
+article .x-middot-group > [data-anchor-to-hovered-child].-ms-12.-mb-5:has(> div:first-child > a > .x-avatar) {
+  position: relative;
+  margin-inline-start: 0 !important;
+  margin-block-end: 0 !important;
+}
+article .x-middot-group > [data-anchor-to-hovered-child].-ms-12.-mb-5 > div:first-child:has(> a > .x-avatar) {
+  position: absolute !important;
+  inset-inline-start: -44px;
+  inset-block-start: 0;
+}
+article :is([data-post-avatar], .x-middot-group > [data-anchor-to-hovered-child].-ms-12.-mb-5 > div:first-child) .x-avatar {
   width: 32px !important;
   height: 32px !important;
 }
-article [data-post-avatar] img {
+article :is([data-post-avatar], .x-middot-group > [data-anchor-to-hovered-child].-ms-12.-mb-5 > div:first-child > a > .x-avatar) img {
   transition: filter var(--rx-slow) var(--rx-ease);
 }
-html[data-rx-avatars='mono'] article [data-post-avatar] img {
+html[data-rx-avatars='mono'] article :is([data-post-avatar], .x-middot-group > [data-anchor-to-hovered-child].-ms-12.-mb-5 > div:first-child > a > .x-avatar) img {
   filter: grayscale(1) contrast(1.04);
 }
-html[data-rx-avatars='mono'] article:hover [data-post-avatar] img {
+html[data-rx-avatars='mono'] article:hover :is([data-post-avatar], .x-middot-group > [data-anchor-to-hovered-child].-ms-12.-mb-5 > div:first-child > a > .x-avatar) img {
   filter: none;
 }
-html[data-rx-avatars='off'] article .w-10.shrink-0:has([data-post-avatar]) {
+html[data-rx-avatars='off'] article .w-10.shrink-0:has([data-post-avatar]),
+html[data-rx-avatars='off'] article .x-middot-group > [data-anchor-to-hovered-child].-ms-12.-mb-5 > div:first-child:has(> a > .x-avatar) {
   display: none !important;
 }
 article :is(.x-middot-group, [id^='base-ui']) .font-bold.text-primary {
@@ -329,18 +351,20 @@ html:not([data-rx-keep]) [data-engagement-action='bookmark'] [aria-pressed='true
   color: inherit !important;
 }
 .x-engagement-pill > span {
-  transition: max-width var(--rx-slow) var(--rx-ease), opacity var(--rx-slow) var(--rx-ease);
+  transition: opacity var(--rx-slow) var(--rx-ease);
   max-width: 8ch;
+  height: 18px !important;
+  overflow: hidden;
+  white-space: nowrap;
 }
 html[data-rx-counts='off'] article:not([data-rx-focal]) .x-engagement-pill > span {
   display: none !important;
 }
+/* Reserve the count's width so showing it cannot rewrap the action row. */
 html[data-rx-counts='hover'] article:not([data-rx-focal]) .x-engagement-pill > span {
-  max-width: 0;
   opacity: 0 !important;
 }
 html[data-rx-counts='hover'] article:not([data-rx-focal]):hover .x-engagement-pill > span {
-  max-width: 8ch;
   opacity: 1 !important;
 }
 [data-rx-focal] [dir='auto'].whitespace-pre-wrap {
@@ -522,7 +546,8 @@ main .x-button {
 /* ── Quoted posts: the ledger card, as on the classic app ──
  * X nests the quoted post as an article inside a bordered box. The box
  * becomes a hairline card with a 16px face and 14px ink text; media is
- * capped so a quote stays shorter than the post quoting it. */
+ * capped so a quote stays shorter than the post quoting it. A repost's
+ * article is an immediate child of the outer article. */
 article [data-navigation-stop]:has(> article) {
   padding: 10px 12px 11px !important;
   border: 1px solid var(--rx-line) !important;
@@ -532,70 +557,70 @@ article [data-navigation-stop]:has(> article) {
 article [data-navigation-stop]:has(> article):hover {
   border-color: var(--rx-line-2) !important;
 }
-article article > div.p-3 {
+article [data-navigation-stop] > article > div.p-3 {
   padding: 0 !important;
 }
-article article .x-link:has(img) {
+article [data-navigation-stop] > article .x-link:has(img) {
   width: 16px !important;
   height: 16px !important;
 }
-article article .x-link:has(img) img,
-article article .x-link:has(img) > * {
+article [data-navigation-stop] > article .x-link:has(img) img,
+article [data-navigation-stop] > article .x-link:has(img) > * {
   width: 16px !important;
   height: 16px !important;
 }
-article article .text-body.text-primary {
+article [data-navigation-stop] > article .text-body.text-primary {
   font-size: 14px !important;
   line-height: 21px !important;
 }
-article article > div.mx-auto.overflow-hidden {
+article [data-navigation-stop] > article > div.mx-auto.overflow-hidden {
   margin-top: 8px !important;
   max-height: 200px;
   border-radius: 6px !important;
 }
 /* The OP tag belongs to the post's own author line, not to a post it quotes. */
-article[data-rx-op] article .x-middot-group > :first-child::after {
+article[data-rx-op] [data-navigation-stop] > article .x-middot-group > :first-child::after {
   content: none !important;
 }
 /* One baseline for name, handle and date in a quote's header: X gives the
  * name a taller line than the rest and centers the group, so the name sat
  * lower than the handle beside it. */
-article article .x-middot-group,
-article article .x-middot-group > div {
+article [data-navigation-stop] > article .x-middot-group,
+article [data-navigation-stop] > article .x-middot-group > div {
   align-items: baseline !important;
 }
-article article .x-middot-group :is(a, span, div) {
+article [data-navigation-stop] > article .x-middot-group :is(a, span, div) {
   line-height: 20px !important;
 }
-article article .x-middot-group svg {
+article [data-navigation-stop] > article .x-middot-group svg {
   align-self: center;
 }
 /* Name, handle and date at one size in a quote's header. A 14px semibold name
  * beside a 13px handle shares its baseline but reads as sitting lower; at one
  * size, told apart by ink and weight only, the line reads level. */
-article article .x-middot-group :is(a, span, div) {
+article [data-navigation-stop] > article .x-middot-group :is(a, span, div) {
   font-size: 13px !important;
 }
-article article .x-middot-group > div:first-child :is(a, span, div):not(.text-secondary):not(.text-secondary *) {
+article [data-navigation-stop] > article .x-middot-group > div:first-child :is(a, span, div):not(.text-secondary):not(.text-secondary *) {
   font-weight: 470 !important;
 }
-article article .x-middot-group svg[aria-label='Verified account'] {
+article [data-navigation-stop] > article .x-middot-group svg[aria-label='Verified account'] {
   width: 12px !important;
   height: 12px !important;
   align-self: center;
   transform: translateY(0.5px);
 }
-article article .flex-col.gap-1 > .flex.items-center.gap-1:first-child :is(a, span, div) {
+article [data-navigation-stop] > article .flex-col.gap-1 > .flex.items-center.gap-1:first-child :is(a, span, div) {
   font-size: 13px !important;
   line-height: 20px !important;
 }
-article article .flex-col.gap-1 > .flex.items-center.gap-1:first-child :is(a, span, div):not(.text-secondary):not(.text-secondary *):not(.x-middot-group *) {
+article [data-navigation-stop] > article .flex-col.gap-1 > .flex.items-center.gap-1:first-child :is(a, span, div):not(.text-secondary):not(.text-secondary *):not(.x-middot-group *) {
   font-weight: 470 !important;
 }
-article article .flex-col.gap-1 > .flex.items-center.gap-1:first-child {
+article [data-navigation-stop] > article .flex-col.gap-1 > .flex.items-center.gap-1:first-child {
   align-items: baseline !important;
 }
-article article .flex-col.gap-1 > .flex.items-center.gap-1:first-child > .x-link:has(img) {
+article [data-navigation-stop] > article .flex-col.gap-1 > .flex.items-center.gap-1:first-child > .x-link:has(img) {
   align-self: center;
 }
 /* An opened post's date line (time · date · views): every piece at one size. */
@@ -620,13 +645,12 @@ html:not(#rx) article button[data-engagement-action='share'].x-engagement-button
 html:not(#rx) article .x-middot-group span.shrink-0 > div.shrink-0 {
   align-self: center !important;
 }
-/* The word and its count share one baseline: X centers two boxes of
- * different line heights, which dropped the number half a pixel and more. */
+/* Keep the label and the clipped count on the same 18px line, even while
+ * X rolls digits through its animated count. */
 html:not(#rx) article .x-engagement-pill {
-  align-items: baseline !important;
+  align-items: center !important;
 }
 html:not(#rx) article .x-engagement-pill :is(span, .x-animated-count-visual) {
   line-height: 18px !important;
-  height: auto !important;
   font-size: 13px !important;
 }

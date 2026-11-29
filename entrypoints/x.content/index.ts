@@ -2116,7 +2116,6 @@ export default defineContentScript({
     }
 
     function home() {
-      hideComposer();
       if (!followingActive()) return;
 
       const rows = [...document.querySelectorAll<HTMLElement>(`main :is(${ROW}):has(article)`)];
@@ -2131,21 +2130,6 @@ export default defineContentScript({
         if (markedId === id) row.setAttribute('data-rx-mark', `you were here · ${clock(seenStart!.at)}`);
         else row.removeAttribute('data-rx-mark');
       });
-    }
-
-    // The inline "What's happening?" box: the reading room has a write key.
-    function hideComposer() {
-      const main = document.querySelector('main');
-      if (!main || main.querySelector('[data-rx-hide="composer"]')) return;
-      const box = main.querySelector('[contenteditable="true"], textarea');
-      if (!box || box.closest('[role="dialog"]')) return;
-      let el: Element = box;
-      while (el.parentElement && el.parentElement !== main) {
-        const p: Element = el.parentElement;
-        if ([...p.children].some((c) => c !== el && c.querySelector(`section, article, [role="tablist"], ${ROW}`))) break;
-        el = p;
-      }
-      if (el !== main && !el.querySelector('article, [role="tablist"]')) el.setAttribute('data-rx-hide', 'composer');
     }
 
     function readSeen(): { id: string; at: number } | null {
