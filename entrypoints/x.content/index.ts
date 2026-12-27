@@ -8,6 +8,7 @@ import { mountUi, type Person, type Ui } from './ui';
 import { capture, issueUrl } from './capture';
 import { measure, timed } from './perf';
 import { checkStyles } from './check';
+import { clearNextProfileHeader, syncNextProfileHeader } from './nextProfile';
 
 // x–minimal runs at document_start so the first frame is already restyled: the
 // stylesheet and html[data-rx-*] go in before X paints, from a localStorage
@@ -232,6 +233,7 @@ export default defineContentScript({
     function apply() {
       if (s.enabled && !wasOn) kick();
       wasOn = s.enabled;
+      if (!s.enabled || bare) clearNextProfileHeader();
       if (!style.isConnected) html.append(style);
       if (!sheets.isConnected) html.append(sheets);
       toggleAttr('data-rx', s.enabled && !bare);
@@ -511,6 +513,8 @@ export default defineContentScript({
     // re-reading a whole timeline behind the viewer made opening a photo
     // slow, and closing it slow again.
     let underHref = '';
+    // A modal changes the URL, but the profile underneath keeps its owner.
+    let profilePath = '';
     // The composer's marks (data-rx-compose, and data-rx-csheet for the writing
     // sheet and its drafts) come on with the /compose/ address and go with the
     // composer itself. X restores the old address the moment the sheet starts
@@ -543,6 +547,7 @@ export default defineContentScript({
       const nowBare = signedOut() || /^\/i\/(broadcasts|spaces)\/(?!start\b)/.test(location.pathname);
       if (nowBare !== bare) {
         bare = nowBare;
+        if (bare) clearNextProfileHeader();
         toggleAttr('data-rx', s.enabled && !bare);
         syncSheets();
       }
@@ -593,6 +598,8 @@ export default defineContentScript({
       for (const el of document.querySelectorAll('[data-rx-seen]')) el.removeAttribute('data-rx-seen');
       markedId = null;
       document.querySelector('[data-rx-header]')?.removeAttribute('data-rx-header');
+      profilePath = next === 'profile' ? location.pathname : '';
+      if (!profilePath) clearNextProfileHeader();
       html.dataset.rxScroll = 'up';
       ui?.route(location.pathname, route);
       return true;
@@ -894,6 +901,7 @@ export default defineContentScript({
       if (app !== 'classic') pills();
       else if (route === 'home') newPostsRow();
       timed('scan.markHeader', () => markHeader());
+      if (!bare && app === 'next' && profilePath) timed('scan.profileHead', () => syncNextProfileHeader(document, profilePath));
       for (const row of app === 'classic' ? [] : document.querySelectorAll<HTMLElement>(`main :is(${ROW}):not([data-rx-showrow])`)) {
         if (row.querySelector('article') || !row.textContent?.trim()) continue;
         row.setAttribute('data-rx-showrow', '');
@@ -3292,6 +3300,7 @@ export default defineContentScript({
         // tab switch X re-renders parts of it, and marking them a pass later
         // made it jump.
         if (route === 'profile') profileMeta();
+        if (!bare && app === 'next' && profilePath) syncNextProfileHeader(document, profilePath);
         // The opened post: the reply field re-renders when focused, with lines
         // of its own; they're looked for again after the frame.
         if (route === 'status') {

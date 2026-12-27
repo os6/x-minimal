@@ -630,3 +630,106 @@ html:not(#rx) article .x-engagement-pill :is(span, .x-animated-count-visual) {
   height: auto !important;
   font-size: 13px !important;
 }
+
+/* Next pins the tabs below its title, even on the way down. Cover the
+ * seam without changing X's header height or safe-area inset. */
+html[data-rx-route='profile'][data-rx-app='next'] [data-rx-header] {
+  transform: none !important;
+  opacity: 1 !important;
+  pointer-events: auto !important;
+  transition: none !important;
+  will-change: auto;
+}
+html[data-rx-route='profile'][data-rx-app='next'] [data-rx-phead],
+html[data-rx-route='profile'][data-rx-app='next'] main .sticky[data-orientation='horizontal']:has([role='tablist']) {
+  background-color: var(--rx-bg) !important;
+  border-block: 0 !important;
+  box-shadow: none !important;
+}
+html[data-rx-route='profile'][data-rx-app='next'] main .sticky[data-orientation='horizontal']:has([role='tablist']) > div {
+  border-block-color: transparent !important;
+}
+html[data-rx-route='profile'][data-rx-app='next'] [data-rx-wrong-owner] {
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+html[data-rx-route='profile'][data-rx-app='next'] [data-rx-phead] {
+  padding-inline: var(--rx-row-px) !important;
+  gap: 8px !important;
+  box-shadow: 0 1px var(--rx-bg) !important;
+}
+/* Keep the original back button's keyboard action and accessible name. */
+html[data-rx-route='profile'][data-rx-app='next'] [data-rx-phead] > button:first-child {
+  width: 40px !important;
+  height: 40px !important;
+  min-width: 40px !important;
+  min-height: 40px !important;
+  padding: 0 !important;
+  border-radius: 999px !important;
+  overflow: hidden;
+  flex: none;
+  background-color: var(--rx-surface-2) !important;
+  background-image: var(--rx-pavatar) !important;
+  background-position: center !important;
+  background-size: cover !important;
+  background-repeat: no-repeat !important;
+  transition: filter var(--rx-fast) var(--rx-ease) !important;
+}
+html[data-rx-route='profile'][data-rx-app='next'] [data-rx-phead] > button:first-child:hover {
+  filter: brightness(0.9);
+}
+html[data-rx-route='profile'][data-rx-app='next'] [data-rx-phead] > button:first-child > * {
+  opacity: 0 !important;
+  max-width: 0 !important;
+  max-height: 0 !important;
+  overflow: hidden !important;
+  pointer-events: none !important;
+}
+/* Name row: X's own name and verified badge, set as one compact line. */
+html[data-rx-route='profile'][data-rx-app='next'] [data-rx-phandle] {
+  min-width: 0 !important;
+  overflow: hidden;
+  align-items: stretch !important;
+  text-align: start !important;
+  gap: 0 !important;
+  justify-content: center !important;
+}
+html[data-rx-route='profile'][data-rx-app='next'] [data-rx-phandle] > .text-subtext2 {
+  display: none !important;
+}
+html[data-rx-route='profile'][data-rx-app='next'] [data-rx-phandle] > div:first-child {
+  min-width: 0 !important;
+  overflow: hidden;
+}
+html[data-rx-route='profile'][data-rx-app='next'] [data-rx-phandle] > div:first-child > span:first-child {
+  min-width: 0 !important;
+  flex-shrink: 1 !important;
+}
+html[data-rx-route='profile'][data-rx-app='next'] [data-rx-phandle] [dir='auto'] {
+  font-family: var(--rx-sans) !important;
+  font-size: 15px !important;
+  line-height: 20px !important;
+  font-weight: 650 !important;
+  letter-spacing: -0.01em;
+  min-width: 0 !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+}
+/* The @handle from the profile head, as the second line. */
+html[data-rx-route='profile'][data-rx-app='next'] [data-rx-phandle]::after {
+  content: attr(data-rx-phandle);
+  display: block;
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--rx-sys);
+  font-size: calc(var(--rx-meta) + 1px);
+  line-height: 16px;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--rx-ink-2);
+  margin-top: 1px;
+}
